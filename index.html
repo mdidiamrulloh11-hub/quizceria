@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Ceria - Aplikasi Latihan & Supervisi SD</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #0ea5e9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header small { display: block; opacity: 0.9; margin-top: 2px; }
+
+    .container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    h2, h3 { margin-top: 0; color: var(--primary-dark); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-box .num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+    }
+
+    th { background: #f1f5f9; }
+
+    .hidden { display: none; }
+    .msg { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.92rem; }
+    .msg.ok { background: #dcfce7; color: var(--success); }
+    .msg.err { background: #fee2e2; color: var(--danger); }
+
+    .soal-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fafcff;
+    }
+
+    .opsi-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    .opsi-row input { width: auto; margin: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Quiz Ceria</h1>
+      <small>Pengembang & Super Admin: M. Didi Amrulloh, S.Pd.</small>
+    </div>
+    <div id="userInfoBar" class="hidden">
+      <span id="activeUserLabel" style="margin-right: 10px;"></span>
+      <button class="secondary" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- LOGIN -->
+    <section id="loginSection" class="card" style="max-width: 460px; margin: 30px auto;">
+      <h2>Masuk ke Quiz Ceria</h2>
+      <p style="color: var(--muted); font-size: 0.92rem;">
+        Masukkan kode akses sesuai peran Anda (Super Admin, Kepala Sekolah, Guru Kelas 1–6, Wali Kelas, atau Siswa).
+      </p>
+      <div id="loginAlert" class="msg hidden"></div>
+      <label for="kodeAksesInput">Kode Akses</label>
+      <input type="password" id="kodeAksesInput" placeholder="Contoh: ADMIN-DIDI, KEPSEK-01, GURU-K1" />
+      <button onclick="handleLogin()" style="width: 100%;">Masuk</button>
+    </section>
+
+    <!-- DASHBOARD KEPALA SEKOLAH -->
+    <section id="kepsekSection" class="card hidden">
+      <h2>Dashboard Supervisi Kepala Sekolah</h2>
+      <label for="kepsekKelasFilter" style="max-width: 240px;">Filter Grafik per Kelas</label>
+      <select id="kepsekKelasFilter" style="max-width: 240px;" onchange="loadKepsekDashboard()">
+        <option value="">Semua Kelas (1–6)</option>
+        <option value="1">Kelas 1</option>
+        <option value="2">Kelas 2</option>
+        <option value="3">Kelas 3</option>
+        <option value="4">Kelas 4</option>
+        <option value="5">Kelas 5</option>
+        <option value="6">Kelas 6</option>
+      </select>
+
+      <div class="grid-4">
+        <div class="stat-box">
+          <div>Kelas Teraktif</div>
+          <div class="num" id="statKelasTeraktif">-</div>
+        </div>
+        <div class="stat-box">
+          <div>Total Aktivitas Tercatat</div>
+          <div class="num" id="statTotalAktivitas">0</div>
+        </div>
+        <div class="stat-box">
+          <div>Rata-Rata Nilai Tertinggi</div>
+          <div class="num" id="statNilaiTertinggi">0</div>
+        </div>
+        <div class="stat-box">
+          <div>Total Quiz Selesai</div>
+          <div class="num" id="statQuizSelesai">0</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3>Peringkat Kelas Paling Aktif Mengakses</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Peringkat</th>
+                <th>Kelas</th>
+                <th>Total Aktivitas</th>
+                <th>Quiz Selesai</th>
+                <th>Rata-Rata Nilai</th>
+              </tr>
+            </thead>
+            <tbody id="tabelPeringkatKelas"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Grafik Perkembangan Nilai & Aktivitas</h3>
+          <canvas id="grafikPerkembanganCanvas" height="190"></canvas>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 22px;">Keaktifan Guru Kelas (Admin Pembuat Soal)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Guru</th>
+            <th>Kelas</th>
+            <th>Jumlah Soal</th>
+            <th>Total Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tabelKeaktifanGuru"></tbody>
+      </table>
+    </section>
+
+    <!-- PANEL GURU KELAS (PEMBUAT SOAL 5 LEVEL) -->
+    <section id="guruSection" class="card hidden">
+      <h2>Bank Soal Guru Kelas (5 Level)</h2>
+      <div id="guruAlert" class="msg hidden"></div>
+
+      <div class="grid-2">
+        <div>
+          <label for="soalKelas">Kelas</label>
+          <select id="soalKelas">
+            <option value="1">Kelas 1</option>
+            <option value="2">Kelas 2</option>
+            <option value="3">Kelas 3</option>
+            <option value="4">Kelas 4</option>
+            <option value="5">Kelas 5</option>
+            <option value="6">Kelas 6</option>
+          </select>
+        </div>
+        <div>
+          <label for="soalMapel">Mata Pelajaran</label>
+          <input type="text" id="soalMapel" placeholder="Contoh: Matematika, IPAS, PPKn" />
+        </div>
+        <div>
+          <label for="soalLevel">Level Kesulitan (1–5)</label>
+          <select id="soalLevel">
+            <option value="1">Level 1 - Dasar</option>
+            <option value="2">Level 2 - Pemahaman</option>
+            <option value="3">Level 3 - Penerapan</option>
+            <option value="4">Level 4 - Analisis</option>
+            <option value="5">Level 5 - Pengayaan</option>
+          </select>
+        </div>
+        <div>
+          <label for="soalTipe">Tipe Soal</label>
+          <select id="soalTipe" onchange="toggleOpsiFields()">
+            <option value="PG">Pilihan Ganda (PG)</option>
+            <option value="BS">Benar - Salah (BS)</option>
+            <option value="MCMA">MCMA (Jawaban Benar Lebih dari Satu)</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="soalPertanyaan">Pertanyaan</label>
+      <textarea id="soalPertanyaan" placeholder="Tuliskan butir soal..."></textarea>
+
+      <div id="opsiContainer" class="grid-2">
+        <div><label>Opsi A</label><input type="text" id="opsiA" /></div>
+        <div><label>Opsi B</label><input type="text" id="opsiB" /></div>
+        <div><label>Opsi C</label><input type="text" id="opsiC" /></div>
+        <div><label>Opsi D</label><input type="text" id="opsiD" /></div>
+      </div>
+
+      <label for="soalKunci">Kunci Jawaban (PG: A/B/C/D | BS: B atau S | MCMA: pisahkan koma, contoh A,C)</label>
+      <input type="text" id="soalKunci" placeholder="Contoh: A atau B atau A,C" />
+
+      <button onclick="simpanSoal()">Simpan Soal ke Spreadsheet</button>
+    </section>
+
+    <!-- PANTAUAN WALI KELAS -->
+    <section id="waliSection" class="card hidden">
+      <h2>Pemantauan Hasil Belajar Anak & Perbandingan Kelas</h2>
+      <div class="grid-4">
+        <div class="stat-box">
+          <div>Rata-Rata Nilai Anak</div>
+          <div class="num" id="waliRataAnak">0</div>
+        </div>
+        <div class="stat-box">
+          <div>Rata-Rata Teman Sekelas</div>
+          <div class="num" id="waliRataTeman">0</div>
+        </div>
+        <div class="stat-box">
+          <div>Selisih Rata-Rata</div>
+          <div class="num" id="waliSelisih">0</div>
+        </div>
+        <div class="stat-box">
+          <div>Kelas Anak</div>
+          <div class="num" id="waliKelasLabel">-</div>
+        </div>
+      </div>
+
+      <h3>Perbandingan per Mata Pelajaran</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Mata Pelajaran</th>
+            <th>Rata-Rata Anak</th>
+            <th>Rata-Rata Teman Sekelas</th>
+            <th>Selisih</th>
+          </tr>
+        </thead>
+        <tbody id="tabelPerbandinganMapel"></tbody>
+      </table>
+
+      <h3 style="margin-top: 20px;">Riwayat Latihan Anak</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Mapel</th>
+            <th>Level</th>
+            <th>Tipe</th>
+            <th>Nilai</th>
+          </tr>
+        </thead>
+        <tbody id="tabelRiwayatAnak"></tbody>
+      </table>
+    </section>
+
+    <!-- RUANG LATIHAN QUIZ SISWA -->
+    <section id="siswaSection" class="card hidden">
+      <h2>Latihan Quiz Ceria</h2>
+      <div class="grid-2">
+        <div>
+          <label for="quizMapel">Mata Pelajaran</label>
+          <input type="text" id="quizMapel" placeholder="Contoh: Matematika" />
+        </div>
+        <div>
+          <label for="quizLevel">Level (1–5)</label>
+          <select id="quizLevel">
+            <option value="1">Level 1</option>
+            <option value="2">Level 2</option>
+            <option value="3">Level 3</option>
+            <option value="4">Level 4</option>
+            <option value="5">Level 5</option>
+          </select>
+        </div>
+        <div>
+          <label for="quizTipe">Tipe Soal</label>
+          <select id="quizTipe">
+            <option value="">Semua Tipe</option>
+            <option value="PG">Pilihan Ganda (PG)</option>
+            <option value="BS">Benar - Salah (BS)</option>
+            <option value="MCMA">MCMA</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="mulaiAmbilQuiz()">Mulai Latihan</button>
+
+      <div id="areaQuiz" style="margin-top: 18px;"></div>
+      <button id="btnKirimQuiz" class="hidden" onclick="kirimHasilQuiz()" style="margin-top: 12px;">
+        Kirim & Simpan Nilai Quiz
+      </button>
+      <div id="hasilQuizBox" class="msg hidden" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- PANEL SUPER ADMIN -->
+    <section id="adminSection" class="card hidden">
+      <h2>Panel Super Admin - Tambah Pengguna</h2>
+      <p style="color: var(--muted); font-size: 0.92rem;">
+        Kelola akun Kepala Sekolah, Guru Kelas 1–6, Wali Kelas, dan Siswa.
+      </p>
+      <div id="adminAlert" class="msg hidden"></div>
+      <div class="grid-2">
+        <div><label>Nama Lengkap</label><input type="text" id="usrNama" /></div>
+        <div>
+          <label>Role</label>
+          <select id="usrRole">
+            <option value="kepsek">kepsek</option>
+            <option value="guru_kelas">guru_kelas</option>
+            <option value="wali_kelas">wali_kelas</option>
+            <option value="siswa">siswa</option>
+            <option value="super_admin">super_admin</option>
+          </select>
+        </div>
+        <div><label>Kelas (1–6 atau ALL)</label><input type="text" id="usrKelas" placeholder="1..6 atau ALL" /></div>
+        <div><label>Kode Akses</label><input type="text" id="usrKode" /></div>
+        <div><label>ID Anak (khusus wali_kelas)</label><input type="text" id="usrAnakId" placeholder="Contoh: SIS-001" /></div>
+      </div>
+      <button onclick="simpanPengguna()">Simpan Pengguna</button>
+    </section>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxheCPTLuD_C9uErqgwSkQyAb5SVzh7S0mmQdzfKQOEyRR6vRu_vytUBJpv0qFrX_O_/exec';
+
+    let currentUser = null;
+    let activeQuestions = [];
+    let quizStartTime = 0;
+    let trendChartInstance = null;
+
+    function showAlert(elId, message, isOk = true) {
+      const el = document.getElementById(elId);
+      el.textContent = message;
+      el.className = 'msg ' + (isOk ? 'ok' : 'err');
+      el.classList.remove('hidden');
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function apiGet(paramsObj) {
+      const qs = new URLSearchParams(paramsObj).toString();
+      const res = await fetch(`${API_URL}?${qs}`);
+      return res.json();
+    }
+
+    async function handleLogin() {
+      const kode = document.getElementById('kodeAksesInput').value.trim();
+      if (!kode) {
+        showAlert('loginAlert', 'Silakan masukkan kode akses.', false);
+        return;
+      }
+
+      try {
+        const data = await apiPost({ action: 'login', kode_akses: kode });
+        if (data.status !== 'ok') {
+          showAlert('loginAlert', data.message || 'Gagal masuk.', false);
+          return;
+        }
+
+        currentUser = data.user;
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('userInfoBar').classList.remove('hidden');
+        document.getElementById('activeUserLabel').textContent =
+          `${currentUser.nama} (${currentUser.role}${currentUser.kelas ? ' - Kelas ' + currentUser.kelas : ''})`;
+
+        renderRoleSections();
+      } catch (err) {
+        showAlert('loginAlert', 'Terjadi kesalahan koneksi: ' + err.message, false);
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      ['kepsekSection', 'guruSection', 'waliSection', 'siswaSection', 'adminSection'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('userInfoBar').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('kodeAksesInput').value = '';
+    }
+
+    function renderRoleSections() {
+      ['kepsekSection', 'guruSection', 'waliSection', 'siswaSection', 'adminSection'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      const role = currentUser.role;
+      if (role === 'super_admin') {
+        document.getElementById('adminSection').classList.remove('hidden');
+        document.getElementById('kepsekSection').classList.remove('hidden');
+        document.getElementById('guruSection').classList.remove('hidden');
+        loadKepsekDashboard();
+      } else if (role === 'kepsek') {
+        document.getElementById('kepsekSection').classList.remove('hidden');
+        loadKepsekDashboard();
+      } else if (role === 'guru_kelas') {
+        document.getElementById('guruSection').classList.remove('hidden');
+        if (currentUser.kelas && currentUser.kelas !== 'ALL') {
+          document.getElementById('soalKelas').value = String(currentUser.kelas);
+        }
+      } else if (role === 'wali_kelas') {
+        document.getElementById('waliSection').classList.remove('hidden');
+        loadWaliDashboard();
+      } else if (role === 'siswa') {
+        document.getElementById('siswaSection').classList.remove('hidden');
+      }
+    }
+
+    async function loadKepsekDashboard() {
+      const kelas = document.getElementById('kepsekKelasFilter').value;
+      const data = await apiGet({ action: 'getKepsekDashboard', kelas });
+      if (data.status !== 'ok') return;
+
+      const peringkat = data.peringkatKelasTeraktif || [];
+      const teraktif = peringkat[0];
+      document.getElementById('statKelasTeraktif').textContent =
+        teraktif ? `Kelas ${teraktif.kelas}` : '-';
+
+      const totalAkt = peringkat.reduce((a, b) => a + Number(b.totalAktivitas || 0), 0);
+      const totalQuiz = peringkat.reduce((a, b) => a + Number(b.jumlahQuizSelesai || 0), 0);
+      const maxNilai = Math.max(0, ...peringkat.map(p => Number(p.rataRataNilai || 0)));
+
+      document.getElementById('statTotalAktivitas').textContent = totalAkt;
+      document.getElementById('statQuizSelesai').textContent = totalQuiz;
+      document.getElementById('statNilaiTertinggi').textContent = maxNilai;
+
+      const tbodyPeringkat = document.getElementById('tabelPeringkatKelas');
+      tbodyPeringkat.innerHTML = peringkat.map((row, idx) => `
+        <tr>
+          <td>#${idx + 1}</td>
+          <td>Kelas ${row.kelas}</td>
+          <td>${row.totalAktivitas}</td>
+          <td>${row.jumlahQuizSelesai}</td>
+          <td>${row.rataRataNilai}</td>
+        </tr>
+      `).join('');
+
+      const tbodyGuru = document.getElementById('tabelKeaktifanGuru');
+      tbodyGuru.innerHTML = (data.keaktifanGuru || []).map(g => `
+        <tr>
+          <td>${g.nama}</td>
+          <td>Kelas ${g.kelas}</td>
+          <td>${g.jumlahSoal}</td>
+          <td>${g.jumlahAksi}</td>
+        </tr>
+      `).join('');
+
+      const trend = data.grafikPerkembangan || [];
+      const labels = trend.map(t => t.tanggal);
+      const nilaiSeries = trend.map(t => t.rataRataNilai);
+      const aktSeries = trend.map(t => t.totalAktivitas);
+
+      if (trendChartInstance) trendChartInstance.destroy();
+      const ctx = document.getElementById('grafikPerkembanganCanvas').getContext('2d');
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Rata-Rata Nilai', data: nilaiSeries, borderColor: '#1d4ed8', tension: 0.25 },
+            { label: 'Jumlah Aktivitas', data: aktSeries, borderColor: '#0ea5e9', tension: 0.25 }
+          ]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function toggleOpsiFields() {
+      const tipe = document.getElementById('soalTipe').value;
+      document.getElementById('opsiContainer').style.display = tipe === 'BS' ? 'none' : 'grid';
+    }
+
+    async function simpanSoal() {
+      const tipe = document.getElementById('soalTipe').value;
+      const payload = {
+        action: 'saveSoal',
+        user_id: currentUser.user_id,
+        role: currentUser.role,
+        soal: {
+          kelas: document.getElementById('soalKelas').value,
+          mapel: document.getElementById('soalMapel').value,
+          level: document.getElementById('soalLevel').value,
+          tipe,
+          pertanyaan: document.getElementById('soalPertanyaan').value,
+          opsi_a: tipe === 'BS' ? 'Benar' : document.getElementById('opsiA').value,
+          opsi_b: tipe === 'BS' ? 'Salah' : document.getElementById('opsiB').value,
+          opsi_c: tipe === 'BS' ? '' : document.getElementById('opsiC').value,
+          opsi_d: tipe === 'BS' ? '' : document.getElementById('opsiD').value,
+          kunci_jawaban: document.getElementById('soalKunci').value,
+          dibuat_oleh: currentUser.nama
+        }
+      };
+
+      const res = await apiPost(payload);
+      showAlert('guruAlert', res.message || 'Selesai.', res.status === 'ok');
+      if (res.status === 'ok') {
+        document.getElementById('soalPertanyaan').value = '';
+        document.getElementById('soalKunci').value = '';
+      }
+    }
+
+    async function loadWaliDashboard() {
+      const data = await apiGet({
+        action: 'getWaliMonitor',
+        anak_id: currentUser.anak_id,
+        kelas: currentUser.kelas
+      });
+      if (data.status !== 'ok') return;
+
+      document.getElementById('waliRataAnak').textContent = data.rataRataAnak;
+      document.getElementById('waliRataTeman').textContent = data.rataRataTemanSekelas;
+      document.getElementById('waliSelisih').textContent = data.selisihRataRata;
+      document.getElementById('waliKelasLabel').textContent = 'Kelas ' + data.kelas;
+
+      document.getElementById('tabelPerbandinganMapel').innerHTML = (data.perbandinganMapel || []).map(m => `
+        <tr>
+          <td>${m.mapel}</td>
+          <td>${m.rataRataAnak}</td>
+          <td>${m.rataRataTemanSekelas}</td>
+          <td>${m.selisih}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tabelRiwayatAnak').innerHTML = (data.riwayatAnak || []).map(r => `
+        <tr>
+          <td>${String(r.timestamp || '').slice(0, 10)}</td>
+          <td>${r.mapel}</td>
+          <td>Level ${r.level}</td>
+          <td>${r.tipe}</td>
+          <td>${r.skor}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function mulaiAmbilQuiz() {
+      const mapel = document.getElementById('quizMapel').value.trim();
+      const level = document.getElementById('quizLevel').value;
+      const tipe = document.getElementById('quizTipe').value;
+
+      const res = await apiGet({
+        action: 'getSoal',
+        kelas: currentUser.kelas,
+        mapel,
+        level,
+        tipe
+      });
+
+      activeQuestions = res.data || [];
+      quizStartTime = Date.now();
+      document.getElementById('hasilQuizBox').classList.add('hidden');
+
+      const area = document.getElementById('areaQuiz');
+      if (!activeQuestions.length) {
+        area.innerHTML = '<p>Belum ada soal untuk filter tersebut.</p>';
+        document.getElementById('btnKirimQuiz').classList.add('hidden');
+        return;
+      }
+
+      area.innerHTML = activeQuestions.map((q, idx) => {
+        const qTipe = String(q.tipe || 'PG').toUpperCase();
+        const inputType = qTipe === 'MCMA' ? 'checkbox' : 'radio';
+        const choices = qTipe === 'BS'
+          ? [{ code: 'B', text: 'Benar' }, { code: 'S', text: 'Salah' }]
+          : [
+              { code: 'A', text: q.opsi_a },
+              { code: 'B', text: q.opsi_b },
+              { code: 'C', text: q.opsi_c },
+              { code: 'D', text: q.opsi_d }
+            ].filter(c => String(c.text || '').trim() !== '');
+
+        return `
+          <div class="soal-item">
+            <strong>${idx + 1}. [${qTipe}] ${q.pertanyaan}</strong>
+            ${choices.map(c => `
+              <div class="opsi-row">
+                <input type="${inputType}" name="q_${idx}" value="${c.code}" id="q_${idx}_${c.code}" />
+                <label for="q_${idx}_${c.code}" style="margin:0; font-weight:400;">${c.code}. ${c.text}</label>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('btnKirimQuiz').classList.remove('hidden');
+    }
+
+    async function kirimHasilQuiz() {
+      if (!activeQuestions.length) return;
+
+      let benar = 0;
+      activeQuestions.forEach((q, idx) => {
+        const selected = Array.from(document.querySelectorAll(`input[name="q_${idx}"]:checked`))
+          .map(el => el.value.trim().toUpperCase())
+          .sort()
+          .join(',');
+
+        const kunci = String(q.kunci_jawaban || '')
+          .split(',')
+          .map(s => s.trim().toUpperCase())
+          .filter(Boolean)
+          .sort()
+          .join(',');
+
+        if (selected && selected === kunci) benar++;
+      });
+
+      const total = activeQuestions.length;
+      const skor = Number(((benar / total) * 100).toFixed(2));
+      const durasi = Math.round((Date.now() - quizStartTime) / 1000);
+
+      const res = await apiPost({
+        action: 'submitQuiz',
+        siswa_id: currentUser.user_id,
+        nama_siswa: currentUser.nama,
+        kelas: currentUser.kelas,
+        mapel: document.getElementById('quizMapel').value.trim() || 'Umum',
+        level: document.getElementById('quizLevel').value,
+        tipe: document.getElementById('quizTipe').value || 'CAMPURAN',
+        skor,
+        jumlah_benar: benar,
+        total_soal: total,
+        durasi_detik: durasi
+      });
+
+      showAlert('hasilQuizBox', `Nilai Anda: ${skor} (Benar ${benar} dari ${total} soal). ${res.message || ''}`, true);
+    }
+
+    async function simpanPengguna() {
+      const res = await apiPost({
+        action: 'saveUser',
+        user: {
+          nama: document.getElementById('usrNama').value,
+          role: document.getElementById('usrRole').value,
+          kelas: document.getElementById('usrKelas').value,
+          kode_akses: document.getElementById('usrKode').value,
+          anak_id: document.getElementById('usrAnakId').value,
+          status: 'aktif'
+        }
+      });
+      showAlert('adminAlert', res.message || 'Selesai.', res.status === 'ok');
+    }
+  </script>
+</body>
+</html>
